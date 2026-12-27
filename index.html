@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Neon Arcade Hub — 3D Virtual Cartridge Shop</title>
+    <meta
+      name="description"
+      content="Walk through an interactive 3D procedural neon arcade hall, inspect glowing CRT cabinets in attract mode, and play browser games via an instant iframe cartridge bay."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23050811'/%3E%3Crect x='6' y='5' width='20' height='22' rx='3' fill='none' stroke='%2300f0ff' stroke-width='2.5'/%3E%3Crect x='9' y='9' width='14' height='10' rx='1.5' fill='%23082032' stroke='%23f59e0b' stroke-width='1.5'/%3E%3Ccircle cx='12' cy='23' r='1.8' fill='%23ff2a85'/%3E%3Ccircle cx='19' cy='23' r='1.8' fill='%2300f0ff'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="app" class="app-shell" data-arcade-mode="EXPLORING" data-loop-paused="false">
+      <!-- 3D WebGL Canvas Stage -->
+      <canvas
+        id="arcade-canvas"
+        tabindex="0"
+        aria-label="3D Neon Arcade Shop floor. Use WASD or Arrow keys to walk, Q and E or drag to look around, and click any glowing arcade cabinet to approach it."
+      ></canvas>
+
+      <!-- Top HUD Bar -->
+      <header id="hud-top" class="hud-top">
+        <div class="brand-cluster">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <h1 class="brand-title">NEON ARCADE</h1>
+          <span id="cabinet-count" class="cabinet-count" aria-live="polite">3 Cabinets Online</span>
+        </div>
+
+        <nav class="hud-actions" aria-label="Arcade controls">
+          <button
+            id="btn-directory"
+            type="button"
+            class="hud-btn hud-btn-primary"
+            aria-haspopup="dialog"
+            aria-controls="directory-dialog"
+          >
+            <span aria-hidden="true">⚡</span>
+            <span>Arcade Directory</span>
+            <kbd>Tab</kbd>
+          </button>
+
+          <button
+            id="btn-mute"
+            type="button"
+            class="hud-btn"
+            aria-pressed="false"
+          >
+            <span id="mute-icon" aria-hidden="true">🔊</span>
+            <span id="mute-label">Audio: ON</span>
+            <kbd>M</kbd>
+          </button>
+        </nav>
+      </header>
+
+      <!-- Hover Cabinet Tooltip (subtle cursor-independent top-center readout) -->
+      <div id="hover-pill" class="hover-pill" hidden aria-live="polite"></div>
+
+      <!-- Toast Feedback (e.g. Mystery Cabinet "Coming Soon" / Jukebox toggle) -->
+      <div id="toast-banner" class="toast-banner" hidden role="status" aria-live="polite"></div>
+
+      <!-- Proximity Cabinet Prompt HUD -->
+      <aside id="proximity-prompt" class="proximity-prompt" hidden aria-live="polite">
+        <div class="prompt-head">
+          <div>
+            <p id="prompt-genre" class="prompt-genre">Arcade Cartridge</p>
+            <h2 id="prompt-title" class="prompt-title">Cabinet Title</h2>
+            <p id="prompt-subtitle" class="prompt-subtitle">Subtitle</p>
+          </div>
+          <div id="prompt-stats" class="prompt-stats">
+            <span id="prompt-plays">Plays: 0</span>
+            <span id="prompt-time">Time: 0s</span>
+          </div>
+        </div>
+        <div id="prompt-controls" class="prompt-controls"></div>
+        <button id="btn-insert-coin" type="button" class="insert-coin-btn">
+          <span aria-hidden="true">🪙</span>
+          <span>INSERT COIN / PLAY</span>
+          <kbd>Enter</kbd>
+        </button>
+      </aside>
+
+      <!-- Compact Navigation Hint (bottom-left while exploring) -->
+      <footer id="controls-hint" class="controls-hint" aria-label="Navigation shortcuts">
+        <span><kbd>WASD</kbd>/<kbd>Arrows</kbd> Walk</span>
+        <span><kbd>Q</kbd>/<kbd>E</kbd> or Drag Look</span>
+        <span>Click Cabinet Approach</span>
+        <span><kbd>Tab</kbd> Quick-Launch</span>
+      </footer>
+
+      <!-- Quick-Launch Arcade Directory (Native modal <dialog> with light-dismiss) -->
+      <dialog id="directory-dialog" closedby="any" aria-labelledby="directory-title">
+        <div class="directory-surface">
+          <header class="directory-header">
+            <div>
+              <h1 id="directory-title" class="directory-title">Arcade Directory</h1>
+              <p class="directory-subtitle">
+                Pick a cartridge for instant launch or walk straight to its glowing cabinet.
+              </p>
+            </div>
+            <button id="btn-close-directory" type="button" class="hud-btn" autofocus>
+              <span>Close</span>
+              <kbd>Esc</kbd>
+            </button>
+          </header>
+
+          <div id="directory-grid" class="directory-grid"></div>
+        </div>
+      </dialog>
+
+      <!-- Active CRT Cartridge Overlay (<section>, NOT <dialog>, so Esc passes straight to game iframe) -->
+      <section
+        id="crt-overlay"
+        class="crt-overlay scanlines-on"
+        hidden
+        aria-label="Active arcade cabinet screen"
+      >
+        <div class="crt-bezel-shell">
+          <header class="crt-control-bar">
+            <button id="btn-step-back" type="button" class="hud-btn hud-btn-back">
+              <span aria-hidden="true">←</span>
+              <span>Step Back to Arcade</span>
+            </button>
+
+            <div class="crt-title-group">
+              <span id="crt-accent-dot" class="crt-accent-dot" aria-hidden="true"></span>
+              <span id="crt-game-title" class="crt-game-title">Cabinet</span>
+              <span id="crt-game-subtitle" class="crt-game-subtitle"></span>
+            </div>
+
+            <div class="crt-bar-actions">
+              <button
+                id="btn-toggle-scanlines"
+                type="button"
+                class="hud-btn"
+                aria-pressed="true"
+              >
+                <span id="scanlines-label">CRT Scanlines: ON</span>
+              </button>
+              <a
+                id="link-open-new-tab"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hud-btn hud-btn-link"
+              >
+                <span>Open Fullscreen / New Tab</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </header>
+
+          <div class="crt-monitor-frame">
+            <div id="crt-screen-viewport" class="crt-screen-viewport"></div>
+            <div class="crt-scanline-layer" aria-hidden="true"></div>
+            <div class="crt-vignette-layer" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WebGL Fallback Notice (only shown if WebGL context cannot be created) -->
+      <section id="webgl-fallback" class="webgl-fallback" hidden aria-live="polite">
+        <div class="fallback-card">
+          <h2>3D Floor Unavailable</h2>
+          <p>
+            WebGL could not be initialized on this device, so the 3D shop floor is paused.
+            You can still launch every arcade cartridge instantly from the Directory below.
+          </p>
+          <button id="btn-fallback-directory" type="button" class="insert-coin-btn">
+            <span>Open Arcade Directory</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
