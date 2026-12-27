@@ -235,17 +235,19 @@ export function buildArcadeHall(layout: RoomLayout): BuiltArcadeHall {
   const moteGeom = new THREE.BufferGeometry();
   const posAttr = new THREE.BufferAttribute(positions, 3);
   moteGeom.setAttribute('position', posAttr);
+  const moteTex = createRadialGlowTexture('#bae6fd');
   const moteMat = new THREE.PointsMaterial({
     color: '#7dd3fc',
-    size: 0.055,
+    map: moteTex,
+    size: 0.14,
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.55,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const motes = new THREE.Points(moteGeom, moteMat);
   group.add(motes);
-  disposables.push(moteGeom, moteMat);
+  disposables.push(moteGeom, moteTex, moteMat);
 
   // Subtle balanced ambient lighting — zero shadow maps for smooth laptop/software WebGL.
   const hemi = new THREE.HemisphereLight('#5cc8ff', '#1e1026', 0.95);
