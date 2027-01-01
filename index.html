@@ -46,6 +46,17 @@
           </button>
 
           <button
+            id="btn-view-mode"
+            type="button"
+            class="hud-btn"
+            aria-pressed="true"
+          >
+            <span id="view-mode-icon" aria-hidden="true">🎥</span>
+            <span id="view-mode-label">View: 2.5D</span>
+            <kbd>V</kbd>
+          </button>
+
+          <button
             id="btn-mute"
             type="button"
             class="hud-btn"
@@ -85,11 +96,12 @@
         </button>
       </aside>
 
-      <!-- Compact Navigation Hint (bottom-left while exploring) -->
+      <!-- Compact Navigation Hint (bottom-center while exploring) -->
       <footer id="controls-hint" class="controls-hint" aria-label="Navigation shortcuts">
         <span><kbd>WASD</kbd>/<kbd>Arrows</kbd> Walk</span>
-        <span><kbd>Q</kbd>/<kbd>E</kbd> or Drag Look</span>
-        <span>Click Cabinet Approach</span>
+        <span>Click Floor / Cabinet</span>
+        <span><kbd>Q</kbd>/<kbd>E</kbd> Orbit</span>
+        <span><kbd>V</kbd> 1st-Person</span>
         <span><kbd>Tab</kbd> Quick-Launch</span>
       </footer>
 

@@ -1,6 +1,7 @@
 import './style.css';
 
 import { computeRoomLayout } from './arcade/layout';
+import type { ViewMode } from './arcade/diorama';
 import {
   ArcadeStateMachine,
   PlayStatsStore,
@@ -33,11 +34,14 @@ const appRoot = getEl<HTMLDivElement>('app');
 const canvas = getEl<HTMLCanvasElement>('arcade-canvas');
 const cabinetCountEl = getEl<HTMLSpanElement>('cabinet-count');
 const btnDirectory = getEl<HTMLButtonElement>('btn-directory');
+const btnViewMode = getEl<HTMLButtonElement>('btn-view-mode');
+const viewModeLabel = getEl<HTMLSpanElement>('view-mode-label');
 const btnMute = getEl<HTMLButtonElement>('btn-mute');
 const muteIcon = getEl<HTMLSpanElement>('mute-icon');
 const muteLabel = getEl<HTMLSpanElement>('mute-label');
 const hoverPill = getEl<HTMLDivElement>('hover-pill');
 const toastBanner = getEl<HTMLDivElement>('toast-banner');
+const controlsHint = getEl<HTMLElement>('controls-hint');
 
 const proximityPrompt = getEl<HTMLElement>('proximity-prompt');
 const promptGenre = getEl<HTMLParagraphElement>('prompt-genre');
@@ -90,6 +94,24 @@ function syncMuteUi(): void {
   btnMute.setAttribute('aria-pressed', String(muted));
   muteIcon.textContent = muted ? '🔇' : '🔊';
   muteLabel.textContent = muted ? 'Audio: OFF' : 'Audio: ON';
+}
+
+function syncViewModeUi(mode: ViewMode): void {
+  const isDiorama = mode === 'DIORAMA';
+  appRoot.dataset.viewMode = mode;
+  btnViewMode.setAttribute('aria-pressed', String(isDiorama));
+  viewModeLabel.textContent = isDiorama ? 'View: 2.5D' : 'View: 1P';
+  controlsHint.innerHTML = isDiorama
+    ? `<span><kbd>WASD</kbd>/<kbd>Arrows</kbd> Walk</span>
+       <span>Click Floor / Cabinet</span>
+       <span><kbd>Q</kbd>/<kbd>E</kbd> Orbit</span>
+       <span><kbd>V</kbd> 1st-Person</span>
+       <span><kbd>Tab</kbd> Quick-Launch</span>`
+    : `<span><kbd>WASD</kbd>/<kbd>Arrows</kbd> Walk</span>
+       <span><kbd>Q</kbd>/<kbd>E</kbd> or Drag Look</span>
+       <span>Click Cabinet Approach</span>
+       <span><kbd>V</kbd> 2.5D View</span>
+       <span><kbd>Tab</kbd> Quick-Launch</span>`;
 }
 
 function renderPrompt(game: ResolvedArcadeGame | null): void {
@@ -429,6 +451,9 @@ try {
       onLoopStateChange: (running) => {
         appRoot.dataset.loopPaused = String(!running);
       },
+      onViewModeChange: (mode) => {
+        syncViewModeUi(mode);
+      },
       isMovementAllowed: () =>
         stateMachine.getMode() === 'EXPLORING' && !stateMachine.isDirectoryOpen(),
       isMuted: () => stateMachine.isMuted(),
@@ -436,6 +461,7 @@ try {
   });
 } catch {
   webglFallback.hidden = false;
+  btnViewMode.hidden = true;
 }
 
 // Button event bindings
@@ -443,6 +469,14 @@ btnDirectory.addEventListener('click', () => {
   audio.unlock();
   audio.playHoverTick();
   openDirectory();
+});
+
+btnViewMode.addEventListener('click', () => {
+  if (!world || stateMachine.getMode() !== 'EXPLORING') return;
+  audio.unlock();
+  audio.playHoverTick();
+  const next = world.toggleViewMode();
+  showToast(next === 'DIORAMA' ? '2.5D Diorama View [V]' : '1st-Person Walk View [V]');
 });
 
 btnFallbackDirectory.addEventListener('click', () => {
@@ -513,6 +547,20 @@ window.addEventListener('keydown', (event) => {
       const muted = stateMachine.toggleMute();
       showToast(muted ? 'Audio muted [M]' : 'Audio unmuted [M]');
     }
+    return;
+  }
+
+  if (
+    !stateMachine.isDirectoryOpen() &&
+    world &&
+    (event.key === 'v' || event.key === 'V') &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.metaKey
+  ) {
+    const next = world.toggleViewMode();
+    audio.playHoverTick();
+    showToast(next === 'DIORAMA' ? '2.5D Diorama View [V]' : '1st-Person Walk View [V]');
     return;
   }
 
