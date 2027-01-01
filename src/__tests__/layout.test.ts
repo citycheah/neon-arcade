@@ -75,10 +75,18 @@ function assertLayoutInvariants(games: readonly ArcadeGameEntry[]) {
 }
 
 describe('Auto-Scaling Room Layout', () => {
-  it('lays out the 3 seeded games plus 2 mystery cabinets without overlap', () => {
+  it('lays out the 5 seeded games plus 2 mystery cabinets without overlap', () => {
     const layout = assertLayoutInvariants(REGISTERED_GAMES);
     const northPlayable = layout.cabinets.filter((c) => c.wall === 'north' && c.kind === 'playable');
+    const westPlayable = layout.cabinets.filter((c) => c.wall === 'west' && c.kind === 'playable');
+    const westMystery = layout.cabinets.filter((c) => c.wall === 'west' && c.kind === 'mystery');
+    const eastPlayable = layout.cabinets.filter((c) => c.wall === 'east' && c.kind === 'playable');
+    const eastMystery = layout.cabinets.filter((c) => c.wall === 'east' && c.kind === 'mystery');
     expect(northPlayable).toHaveLength(3);
+    expect(westPlayable).toHaveLength(1);
+    expect(westMystery).toHaveLength(1);
+    expect(eastPlayable).toHaveLength(1);
+    expect(eastMystery).toHaveLength(1);
   });
 
   it('auto-scales cleanly for 6, 12, and 16 games without overlap', () => {

@@ -8,20 +8,23 @@ import {
 } from '../registry/games';
 
 describe('Game Registry', () => {
-  it('seeds the 3 live GitHub Pages games with unique IDs and valid URLs/hex colors', () => {
-    expect(REGISTERED_GAMES).toHaveLength(3);
+  it('seeds the 5 live GitHub Pages games with unique IDs and valid URLs/hex colors', () => {
+    expect(REGISTERED_GAMES).toHaveLength(5);
     const ids = new Set(REGISTERED_GAMES.map((g) => g.id));
-    expect(ids.size).toBe(3);
+    expect(ids.size).toBe(5);
 
     expect(REGISTERED_GAMES.map((g) => g.id)).toEqual([
       'arena-game',
       'tactical-game',
       'arcade-game',
+      'tower-defense-game',
+      'drift-game',
     ]);
 
     const hexPattern = /^#[0-9a-fA-F]{6}$/;
     for (const game of resolveGames(REGISTERED_GAMES)) {
       expect(game.url.startsWith('https://citycheah.github.io/')).toBe(true);
+      expect(game.url.endsWith('/')).toBe(true);
       expect(game.title.length).toBeGreaterThan(0);
       expect(game.theme.primary).toMatch(hexPattern);
       expect(game.theme.secondary).toMatch(hexPattern);

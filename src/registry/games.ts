@@ -1,4 +1,4 @@
-export type AttractPattern = 'arena' | 'tactical' | 'orbital' | 'synth';
+export type AttractPattern = 'arena' | 'tactical' | 'orbital' | 'bastion' | 'drift' | 'synth';
 
 export interface CabinetTheme {
   primary: string;
@@ -130,6 +130,53 @@ export const REGISTERED_GAMES: readonly ArcadeGameEntry[] = [
       'P / Esc: Pause',
     ],
     attractPattern: 'orbital',
+  },
+  {
+    id: 'tower-defense-game',
+    title: 'Neon Bastion',
+    subtitle: 'Tactical Maze Tower Defense',
+    marqueeLabel: 'NEON BASTION',
+    genre: 'Sci-Fi Tower Defense',
+    url: 'https://citycheah.github.io/tower-defense-game/',
+    description:
+      'Reroute enemy waves in real time across an 18x11 energy grid with 5 elemental towers, Cryo-Tesla chain synergies, and Wave 15 Dreadnought bosses.',
+    theme: {
+      primary: '#18d8f0',
+      secondary: '#f97316',
+      cabinetBody: '#0b151e',
+    },
+    controls: [
+      'Click Tile: Build / Inspect',
+      '1-5: Select Tower',
+      'Space: Call Wave',
+      'U / X: Upgrade / Sell',
+      'F: 1x-3x Speed',
+      'P / Esc: Pause',
+    ],
+    attractPattern: 'bastion',
+  },
+  {
+    id: 'drift-game',
+    title: 'Neon Drift: Overdrive',
+    subtitle: 'Synthwave Drift Heist & Cyber-Pursuit',
+    marqueeLabel: 'NEON DRIFT',
+    genre: 'Synthwave Drift Action',
+    url: 'https://citycheah.github.io/drift-game/',
+    description:
+      'Slide a cyber-coupe around a neon highway arena stealing Data Cores, charging 3-tier slip-angle drift boosts, and outmaneuvering 5 escalating Heat levels.',
+    theme: {
+      primary: '#ff3366',
+      secondary: '#00f0ff',
+      cabinetBody: '#170d16',
+    },
+    controls: [
+      'WASD / Arrows: Drive & Steer',
+      'Hold Space / Shift: Drift Boost',
+      '1-3: Car Mod Upgrade',
+      'R: Quick Restart',
+      'P / Esc: Pause',
+    ],
+    attractPattern: 'drift',
   },
 ];
 

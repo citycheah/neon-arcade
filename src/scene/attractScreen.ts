@@ -68,6 +68,12 @@ export class AttractScreen {
       case 'orbital':
         this.drawOrbitalPattern(ctx, t);
         break;
+      case 'bastion':
+        this.drawBastionPattern(ctx, t);
+        break;
+      case 'drift':
+        this.drawDriftPattern(ctx, t);
+        break;
       case 'synth':
       default:
         this.drawSynthPattern(ctx, t);
@@ -322,6 +328,314 @@ export class AttractScreen {
     ctx.fillRect(dx - 28, 224, 56, 8);
     ctx.fillStyle = '#fbbf24';
     ctx.fillRect(dx - 16, 222, 32, 4);
+  }
+
+  private drawBastionPattern(ctx: CanvasRenderingContext2D, t: number): void {
+    // Subtle tactical grid background
+    ctx.strokeStyle = 'rgba(24, 216, 240, 0.12)';
+    ctx.lineWidth = 1;
+    for (let x = 16; x < SCREEN_W; x += 24) {
+      ctx.beginPath();
+      ctx.moveTo(x, 48);
+      ctx.lineTo(x, 240);
+      ctx.stroke();
+    }
+    for (let y = 52; y <= 240; y += 24) {
+      ctx.beginPath();
+      ctx.moveTo(16, y);
+      ctx.lineTo(SCREEN_W - 16, y);
+      ctx.stroke();
+    }
+
+    // Glowing S-curve energy maze path (SPAWN -> CORE)
+    const waypoints: ReadonlyArray<readonly [number, number]> = [
+      [26, 76],
+      [208, 76],
+      [208, 142],
+      [48, 142],
+      [48, 208],
+      [226, 208],
+    ];
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(24, 216, 240, 0.22)';
+    ctx.lineWidth = 22;
+    ctx.beginPath();
+    waypoints.forEach(([x, y], i) => {
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(24, 216, 240, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.lineDashOffset = -t * 28;
+    ctx.beginPath();
+    waypoints.forEach(([x, y], i) => {
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // SPAWN beacon & CORE diamond
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(18, 68, 16, 16);
+    ctx.save();
+    ctx.translate(226, 208);
+    ctx.rotate(t * 0.8);
+    ctx.fillStyle = '#18d8f0';
+    ctx.strokeStyle = '#e0fbff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -13);
+    ctx.lineTo(13, 0);
+    ctx.lineTo(0, 13);
+    ctx.lineTo(-13, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Sample point along polyline helper
+    const segLens: number[] = [];
+    let totalLen = 0;
+    for (let i = 0; i < waypoints.length - 1; i++) {
+      const a = waypoints[i]!;
+      const b = waypoints[i + 1]!;
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      segLens.push(l);
+      totalLen += l;
+    }
+    const samplePath = (u: number): [number, number] => {
+      let rem = ((u % 1) + 1) % 1 * totalLen;
+      for (let i = 0; i < segLens.length; i++) {
+        const len = segLens[i]!;
+        if (rem <= len || i === segLens.length - 1) {
+          const frac = len > 0 ? Math.min(1, rem / len) : 0;
+          const a = waypoints[i]!;
+          const b = waypoints[i + 1]!;
+          return [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac];
+        }
+        rem -= len;
+      }
+      return [waypoints[0]![0], waypoints[0]![1]];
+    };
+
+    // 5 animated enemy drones marching along the maze
+    const drones: Array<[number, number]> = [];
+    for (let i = 0; i < 5; i++) {
+      const [dx, dy] = samplePath(t * 0.14 + i * 0.2);
+      drones.push([dx, dy]);
+      ctx.fillStyle = i === 0 ? '#fb923c' : '#f97316';
+      ctx.beginPath();
+      ctx.arc(dx, dy, i === 0 ? 7 : 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffedd5';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // Turret 1: Cryo Emitter pulsing an expanding frost circle
+    const cryoX = 118;
+    const cryoY = 109;
+    const cryoR = 12 + ((t * 42) % 34);
+    ctx.strokeStyle = `rgba(125, 211, 252, ${Math.max(0, 0.72 - cryoR / 50)})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(cryoX, cryoY, cryoR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Turret 2: Tesla Coil zapping lightning arcs to marching drones
+    const teslaX = 148;
+    const teslaY = 175;
+    if (Math.sin(t * 7.2) > -0.35 && drones.length >= 2) {
+      const d1 = drones[Math.floor(t * 2) % drones.length]!;
+      const d2 = drones[(Math.floor(t * 2) + 1) % drones.length]!;
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(teslaX, teslaY);
+      ctx.lineTo((teslaX + d1[0]) / 2 + Math.sin(t * 45) * 6, (teslaY + d1[1]) / 2);
+      ctx.lineTo(d1[0], d1[1]);
+      ctx.lineTo((d1[0] + d2[0]) / 2 + Math.cos(t * 38) * 5, (d1[1] + d2[1]) / 2);
+      ctx.lineTo(d2[0], d2[1]);
+      ctx.stroke();
+    }
+
+    // Turret 3: Railgun Lance firing periodic cyan beam down corridor
+    const railX = 24;
+    const railY = 208;
+    if (Math.sin(t * 3.1) > 0.35) {
+      ctx.strokeStyle = '#18d8f0';
+      ctx.lineWidth = 4;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(railX + 8, railY);
+      ctx.lineTo(222, railY);
+      ctx.stroke();
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Draw turret bases & rotating barrels
+    const turrets: ReadonlyArray<readonly [number, number, string]> = [
+      [cryoX, cryoY, '#7dd3fc'],
+      [teslaX, teslaY, '#facc15'],
+      [railX, railY, '#18d8f0'],
+    ];
+    for (let i = 0; i < turrets.length; i++) {
+      const [tx, ty, color] = turrets[i]!;
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.rotate(i === 2 ? 0 : t * (1.2 + i * 0.4));
+      ctx.fillStyle = color;
+      ctx.fillRect(0, -2.5, 13, 5);
+      ctx.restore();
+    }
+  }
+
+  private drawDriftPattern(ctx: CanvasRenderingContext2D, t: number): void {
+    const cx = SCREEN_W / 2;
+    const cy = 148;
+    const rx = 86;
+    const ry = 66;
+
+    // Chamfered neon highway oval arena
+    const traceTrack = (inset: number) => {
+      const ox = rx - inset;
+      const oy = ry - inset;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, ox, oy, 0, 0, Math.PI * 2);
+    };
+
+    ctx.fillStyle = '#110a16';
+    traceTrack(-16);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 51, 102, 0.5)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([7, 7]);
+    ctx.lineDashOffset = -t * 36;
+    traceTrack(0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#070914';
+    traceTrack(18);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Two interior neon pillars
+    for (const px of [cx - 34, cx + 34]) {
+      ctx.fillStyle = '#171022';
+      ctx.strokeStyle = '#ff3366';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, cy, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Spinning cyan diamond Data Cores
+    const cores: ReadonlyArray<readonly [number, number]> = [
+      [cx, cy - 28],
+      [cx, cy + 28],
+    ];
+    for (let i = 0; i < cores.length; i++) {
+      const [dx, dy] = cores[i]!;
+      ctx.save();
+      ctx.translate(dx, dy);
+      ctx.rotate(t * 2.1 + i * Math.PI * 0.5);
+      ctx.fillStyle = '#00f0ff';
+      ctx.strokeStyle = '#e0fbff';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -6);
+      ctx.lineTo(6, 0);
+      ctx.lineTo(0, 6);
+      ctx.lineTo(-6, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Twin glowing drift skid trails cycling cyan -> crimson -> gold
+    const tierColors = ['#00f0ff', '#ff3366', '#fbbf24'] as const;
+    const tierColor = tierColors[Math.floor(t * 0.85) % tierColors.length]!;
+    for (const laneOffset of [-5, 5]) {
+      ctx.strokeStyle = tierColor;
+      ctx.globalAlpha = 0.72;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let s = 0; s < 18; s++) {
+        const a = t * 2.0 - s * 0.08;
+        const px = cx + Math.cos(a) * (rx + laneOffset);
+        const py = cy + Math.sin(a) * (ry + laneOffset);
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // Pursuing patrol cruiser with red/cyan roof strobes
+    const copA = t * 2.0 - 0.62;
+    const copX = cx + Math.cos(copA) * rx;
+    const copY = cy + Math.sin(copA) * ry;
+    const copTangent = Math.atan2(Math.cos(copA) * ry, -Math.sin(copA) * rx);
+    ctx.save();
+    ctx.translate(copX, copY);
+    ctx.rotate(copTangent);
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(-10, -5.5, 20, 11);
+    ctx.strokeRect(-10, -5.5, 20, 11);
+    const strobe = Math.sin(t * 18) > 0;
+    ctx.fillStyle = strobe ? '#ff3366' : '#00f0ff';
+    ctx.fillRect(-2, -5, 4, 5);
+    ctx.fillStyle = strobe ? '#00f0ff' : '#ff3366';
+    ctx.fillRect(-2, 0, 4, 5);
+    ctx.restore();
+
+    // Drifting cyber-coupe angled sideways (slip angle)
+    const carA = t * 2.0;
+    const carX = cx + Math.cos(carA) * rx;
+    const carY = cy + Math.sin(carA) * ry;
+    const tangent = Math.atan2(Math.cos(carA) * ry, -Math.sin(carA) * rx);
+    ctx.save();
+    ctx.translate(carX, carY);
+    ctx.rotate(tangent + 0.42);
+    ctx.fillStyle = '#ff3366';
+    ctx.strokeStyle = '#ffe4e6';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-12, -6.5, 24, 13);
+    ctx.strokeRect(-12, -6.5, 24, 13);
+    // Windshield & headlights
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(1, -4.5, 6, 9);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(10, -5, 2.5, 3);
+    ctx.fillRect(10, 2, 2.5, 3);
+    ctx.restore();
   }
 
   private drawSynthPattern(ctx: CanvasRenderingContext2D, t: number): void {

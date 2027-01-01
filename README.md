@@ -11,6 +11,8 @@ Walk around a procedural neon arcade hall, inspect glowing CRT cabinets playing 
 | **Pulse Grid** | Neon Arena Roguelite | `https://citycheah.github.io/arena-game/` |
 | **GRIDLOCK** | Tactical Grid Strategy | `https://citycheah.github.io/tactical-game/` |
 | **Orbital Ricochet** | Arcade Physics Action | `https://citycheah.github.io/arcade-game/` |
+| **Neon Bastion** | Sci-Fi Tower Defense | `https://citycheah.github.io/tower-defense-game/` |
+| **Neon Drift: Overdrive** | Synthwave Drift Action | `https://citycheah.github.io/drift-game/` |
 
 Two decorative mystery cabinets (`NEXT DROP` and `OUT OF ORDER`) sit draped along the side walls so the hall feels alive and ready to expand.
 
